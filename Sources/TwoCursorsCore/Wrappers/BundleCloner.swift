@@ -25,6 +25,8 @@ public struct BundleCloner {
     public static let sourceAppKey = "TwoCursorsSourceApp"
     public static let sourceVersionKey = "TwoCursorsSourceVersion"
     public static let realExecutableKey = "TwoCursorsRealExecutable"
+    public static let useRealKeychainKey = "TwoCursorsUseRealKeychain"
+    public static let signIdentityKey = "TwoCursorsSignIdentity"
 
     public var fileManager: FileManager
 
@@ -147,7 +149,7 @@ public struct BundleCloner {
         // The official signature seals Info.plist, so the edited copy will not launch under it.
         // Ad-hoc re-sign the main executable without hardened runtime (no library validation, so
         // the untouched, officially signed frameworks still load).
-        try adHocSignKeepingEntitlements(macos.appendingPathComponent(realExecutable))
+        try adHocSignKeepingEntitlements(macos.appendingPathComponent(realExecutable), identifier: bundleIdentifier)
         // The launcher keeps its linker ad-hoc signature byte-for-byte, so its launcher stamp still
         // matches when a clone rebuilds itself from its own copy.
 
@@ -168,8 +170,15 @@ public struct BundleCloner {
 
     /// Keeps entitlements that still matter without hardened runtime (e.g. Claude's
     /// `com.apple.security.virtualization`) and drops the team-bound ones.
-    private func adHocSignKeepingEntitlements(_ executable: URL) throws {
-        var arguments = ["--force", "--sign", "-"]
+    private func adHocSignKeepingEntitlements(_ executable: URL, identifier: String) throws {
+        // A stable identity (self-signed certificate) gives the clone a designated requirement
+        // that survives rebuilds, so a keychain "Always Allow" keeps working. Ad-hoc ("-") ties
+        // it to the cdhash, which changes on every rebuild.
+        let identity = SigningIdentity.current()
+        var arguments = ["--force", "--sign", identity]
+        if identity != SigningIdentity.adHoc {
+            arguments += ["--identifier", identifier]
+        }
         let dump = Process()
         dump.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
         dump.arguments = ["-d", "--entitlements", "-", "--xml", executable.path]

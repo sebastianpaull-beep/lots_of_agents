@@ -175,6 +175,8 @@ public struct WrapperAppBuilder {
                 "TwoCursorsRecipeID": profile.recipeID,
                 "TwoCursorsCatalog": store.catalogURL.path,
                 Self.launcherStampKey: Self.launcherStamp(launcherBinary),
+                BundleCloner.useRealKeychainKey: recipe.usesRealKeychain,
+                BundleCloner.signIdentityKey: SigningIdentity.current(),
             ]
         )
         IconComposer.removeCustomIconOverride(from: dest, fileManager: fileManager)

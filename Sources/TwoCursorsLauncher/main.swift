@@ -118,11 +118,13 @@ enum TwoCursorsLauncherMain {
         try CloneLaunchEnvironment.seedIfNeeded(recipe: recipe, profile: profile, store: store)
         let env = try CloneLaunchEnvironment.make(profile: profile, store: store, recipe: recipe)
         // The re-signed clone is a different code identity, so the shared "Safe Storage" keychain
-        // item would trigger a keychain prompt on every launch and after every rebuild.
+        // item would trigger a keychain prompt on every launch and after every rebuild. Clones
+        // marked TwoCursorsUseRealKeychain (signed with a stable identity) use the real keychain.
+        let useRealKeychain = info[BundleCloner.useRealKeychainKey] as? Bool ?? false
         let arguments = recipe.launchArguments(
             userData: try CloneLaunchEnvironment.userDataArgumentURL(profile: profile, store: store, recipe: recipe),
             extensions: store.extensionsURL(for: profile)
-        ) + ["--use-mock-keychain"] + Array(CommandLine.arguments.dropFirst())
+        ) + (useRealKeychain ? [] : ["--use-mock-keychain"]) + Array(CommandLine.arguments.dropFirst())
 
         // Browser sign-in hands back through claude:// / codex://. Make this clone the handler while
         // it is the one being opened, so the login lands here instead of in the official app.

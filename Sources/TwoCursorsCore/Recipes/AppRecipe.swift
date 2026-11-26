@@ -19,6 +19,11 @@ public struct GrokRecipe: AppRecipe {
     /// bundle to keep its name/icon in the Dock and Cmd-Tab (see `BundleCloner`).
     public let clonesAppBundle = true
 
+    /// Grok Bot clones keep the login in the real login keychain ("Grok Bot Safe Storage")
+    /// instead of Electron's mock keychain. Pair with a stable signing identity
+    /// (`SigningIdentity`) so "Always Allow" survives clone rebuilds.
+    public let usesRealKeychain = true
+
     public init() {}
 }
 
@@ -107,6 +112,7 @@ public protocol AppRecipe {
     var seedsUpdateDisabled: Bool { get }
     var clonesAppBundle: Bool { get }
     var needsShortUserDataPath: Bool { get }
+    var usesRealKeychain: Bool { get }
     var supportsUserDataDir: Bool { get }
     var downloadURL: URL { get }
 
@@ -119,6 +125,7 @@ public extension AppRecipe {
     var seedsUpdateDisabled: Bool { false }
     var clonesAppBundle: Bool { false }
     var needsShortUserDataPath: Bool { false }
+    var usesRealKeychain: Bool { false }
 
     func detect(using detector: InstalledAppDetector) -> AppStatus {
         detector.detect(
