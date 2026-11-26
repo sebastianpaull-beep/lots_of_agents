@@ -191,3 +191,22 @@ Runs only on your Mac. No analytics. See [PRIVACY.md](PRIVACY.md).
 ## License
 
 [MIT](LICENSE)
+
+---
+
+## Fork notes (branch `real-keychain-signing`)
+
+### Building with Command Line Tools on macOS 27
+
+With only the Command Line Tools 27.2 installed (no Xcode), the macOS 27.2 SDK makes SwiftUI's `@State` a macro whose plugin (`SwiftUIMacros`) ships only with Xcode, so the build fails with `plugin for module 'SwiftUIMacros' not found`. Build against the bundled 26.5 SDK instead:
+
+```bash
+SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk swift run TwoCursorsTests
+SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk ARM64_ONLY=1 ./scripts/build-app.sh
+```
+
+### Grok Bot clones: real keychain, stable signing, own data dir
+
+- Grok Bot ignores `--user-data-dir` and settles its own data dir, so a clone hit the main app's single-instance lock and quit silently. Clones and CLI shims now set `SAND_USER_DATA_DIR`, Grok Bot's own isolation switch (it also moves the `~/.grokbot` data root into `<user-data>/sand-data`).
+- Clones whose Info.plist has `TwoCursorsUseRealKeychain = true` (default for Grok Bot) run without `--use-mock-keychain`, so the login is protected by the real login keychain ("Grok Bot Safe Storage").
+- Clone signing identity: `LOTS_OF_AGENTS_SIGN_IDENTITY`, else `defaults write app.lotsofagents.macos SignIdentity "<identity>"`, else ad-hoc. With a stable (e.g. self-signed, code-signing-trusted) identity, a keychain "Always Allow" survives clone rebuilds; ad-hoc signatures change with every rebuild.
