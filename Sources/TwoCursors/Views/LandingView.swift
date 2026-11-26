@@ -90,8 +90,8 @@ struct LandingView: View {
     private func floatingApp(recipeID: String, time: TimeInterval, seed: Double, radius: CGFloat) -> some View {
         let angle = time * 0.16 + seed
         let offset = CGSize(
-            width: cos(angle) * radius,
-            height: sin(angle) * radius
+            width: CGFloat(cos(Double(angle))) * radius,
+            height: CGFloat(sin(Double(angle))) * radius
         )
         return Button {
             model.showRecipe(recipeID)
