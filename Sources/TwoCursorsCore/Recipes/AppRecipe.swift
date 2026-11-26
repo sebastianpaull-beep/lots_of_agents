@@ -2,6 +2,8 @@ import Foundation
 
 public struct GrokRecipe: AppRecipe {
     public static let bundleIdentifier = "com.anysphere.sand"
+    /// Grok Bot's own user-data isolation variable (honoured before its single-instance lock).
+    public static let userDataEnvironmentKey = "SAND_USER_DATA_DIR"
 
     public let id = "grok"
     public let displayName = "Grok Bot"

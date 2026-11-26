@@ -20,6 +20,13 @@ public enum CloneLaunchEnvironment {
             env["HOME"] = overlay.path
             env["CURSOR_DATA_DIR"] = overlay.appendingPathComponent(".cursor").path
         }
+        if recipe.id == GrokRecipe().id {
+            // Grok Bot settles its own user-data dir at startup and ignores --user-data-dir, so
+            // the clone hit the main app's single-instance lock and quit silently (exit 0).
+            // SAND_USER_DATA_DIR is Grok Bot's own isolation switch; it also moves the data root
+            // (normally ~/.grokbot) into <user-data>/sand-data.
+            env[GrokRecipe.userDataEnvironmentKey] = store.userDataURL(for: profile).path
+        }
         if recipe.id == ChatGPTRecipe().id {
             let home = profile.isolation == .fullHomeOverlay
                 ? store.overlayHomeURL(for: profile)

@@ -22,6 +22,9 @@ public struct CLIShimInstaller {
             exports.append("export HOME=\"\(home)\"")
             exports.append("export CURSOR_DATA_DIR=\"\(home)/.cursor\"")
         }
+        if recipe.id == GrokRecipe().id {
+            exports.append("export \(GrokRecipe.userDataEnvironmentKey)=\"\(userData)\"")
+        }
         if recipe.id == ChatGPTRecipe().id {
             let home = profile.isolation == .fullHomeOverlay
                 ? store.overlayHomeURL(for: profile).path
