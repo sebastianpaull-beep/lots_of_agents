@@ -150,8 +150,11 @@ public struct BundleCloner {
         // Ad-hoc re-sign the main executable without hardened runtime (no library validation, so
         // the untouched, officially signed frameworks still load).
         try adHocSignKeepingEntitlements(macos.appendingPathComponent(realExecutable), identifier: bundleIdentifier)
-        // The launcher keeps its linker ad-hoc signature byte-for-byte, so its launcher stamp still
-        // matches when a clone rebuilds itself from its own copy.
+        // Give the launcher stub (the bundle's CFBundleExecutable) a per-clone identifier. With the
+        // linker's ad-hoc signature every clone's stub had the same identifier
+        // (TwoCursorsLauncher-<hash>), so macOS login items treated a second clone as a duplicate
+        // of the first and refused to add it.
+        try signLauncherStub(launcherDest, identifier: bundleIdentifier + ".launcher")
 
         if fileManager.fileExists(atPath: dest.path) {
             try fileManager.removeItem(at: dest)
@@ -201,6 +204,12 @@ public struct BundleCloner {
         }
         defer { entitlementsFile.map { try? fileManager.removeItem(at: $0) } }
         try run("/usr/bin/codesign", arguments + [executable.path])
+    }
+
+    /// Re-signs the clone's launcher stub with its own identifier (stable identity if configured,
+    /// else ad hoc). The real executable's signature is not touched.
+    private func signLauncherStub(_ launcher: URL, identifier: String) throws {
+        try run("/usr/bin/codesign", ["--force", "--sign", SigningIdentity.current(), "--identifier", identifier, launcher.path])
     }
 
     private func run(_ tool: String, _ arguments: [String]) throws {
