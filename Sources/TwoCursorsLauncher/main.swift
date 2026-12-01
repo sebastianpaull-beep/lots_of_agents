@@ -102,6 +102,10 @@ enum TwoCursorsLauncherMain {
            let launcher = Bundle.main.executableURL {
             let before = BundleCloner.versionStamp(of: source) ?? "?"
             launcherLog("source is \(before), clone is stale: rebuilding \(bundle.lastPathComponent)")
+            let identity = SigningIdentity.current()
+            if identity != SigningIdentity.adHoc, !SigningIdentity.isTrusted(identity) {
+                launcherLog("WARNING: signing identity \"\(identity)\" is not trusted for code signing; macOS privacy grants (Reminders, Calendar, Contacts, Automation) are tied to the cdhash and will need re-granting after this rebuild. Trust the certificate once to keep them across rebuilds.")
+            }
             do {
                 bundle = try WrapperAppBuilder().install(profile: profile, store: store, launcherBinary: launcher)
                 launcherLog(BundleCloner.isCurrent(wrapper: bundle, source: source)

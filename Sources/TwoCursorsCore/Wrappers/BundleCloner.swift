@@ -181,6 +181,9 @@ public struct BundleCloner {
         var arguments = ["--force", "--sign", identity]
         if identity != SigningIdentity.adHoc {
             arguments += ["--identifier", identifier]
+            if let requirement = SigningIdentity.designatedRequirement(identifier: identifier, identity: identity) {
+                arguments += ["-r=\(requirement)"]
+            }
         }
         let dump = Process()
         dump.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
@@ -209,7 +212,12 @@ public struct BundleCloner {
     /// Re-signs the clone's launcher stub with its own identifier (stable identity if configured,
     /// else ad hoc). The real executable's signature is not touched.
     private func signLauncherStub(_ launcher: URL, identifier: String) throws {
-        try run("/usr/bin/codesign", ["--force", "--sign", SigningIdentity.current(), "--identifier", identifier, launcher.path])
+        let identity = SigningIdentity.current()
+        var arguments = ["--force", "--sign", identity, "--identifier", identifier]
+        if let requirement = SigningIdentity.designatedRequirement(identifier: identifier, identity: identity) {
+            arguments += ["-r=\(requirement)"]
+        }
+        try run("/usr/bin/codesign", arguments + [launcher.path])
     }
 
     private func run(_ tool: String, _ arguments: [String]) throws {
