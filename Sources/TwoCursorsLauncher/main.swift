@@ -17,7 +17,7 @@ enum TwoCursorsLauncherMain {
             do {
                 try execClonedBundle()
             } catch {
-                FileHandle.standardError.write(Data("Lots of Agents launcher: \(error.localizedDescription)\n".utf8))
+                launcherLog("launcher: \(error.localizedDescription)")
                 exit(1)
             }
         }
@@ -100,11 +100,16 @@ enum TwoCursorsLauncherMain {
         if status.isInstalled, let source = status.appURL,
            !BundleCloner.isCurrent(wrapper: bundle, source: source),
            let launcher = Bundle.main.executableURL {
+            let before = BundleCloner.versionStamp(of: source) ?? "?"
+            launcherLog("source is \(before), clone is stale: rebuilding \(bundle.lastPathComponent)")
             do {
                 bundle = try WrapperAppBuilder().install(profile: profile, store: store, launcherBinary: launcher)
+                launcherLog(BundleCloner.isCurrent(wrapper: bundle, source: source)
+                    ? "rebuilt \(bundle.lastPathComponent) from \(before)"
+                    : "rebuild of \(bundle.lastPathComponent) skipped (another instance of this clone is still running)")
             } catch {
                 // Keep running the copy we have rather than refusing to open.
-                FileHandle.standardError.write(Data("Lots of Agents: clone refresh failed: \(error.localizedDescription)\n".utf8))
+                launcherLog("clone refresh failed: \(error.localizedDescription)")
             }
         }
 
@@ -178,7 +183,7 @@ enum TwoCursorsLauncherMain {
         envp.forEach { free($0) }
 
         guard status == 0 else {
-            FileHandle.standardError.write(Data("posix_spawn failed: \(String(cString: strerror(status)))\n".utf8))
+            launcherLog("posix_spawn failed: \(String(cString: strerror(status)))")
             return 127
         }
 
@@ -207,9 +212,30 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
                 let code = try TwoCursorsLauncherMain.launchProfile()
                 DispatchQueue.main.async { exit(code) }
             } catch {
-                FileHandle.standardError.write(Data("Lots of Agents launcher: \(error.localizedDescription)\n".utf8))
+                launcherLog("launcher: \(error.localizedDescription)")
                 DispatchQueue.main.async { exit(1) }
             }
         }
+    }
+}
+
+/// Writes a launcher message to stderr and appends it to ~/Library/Logs/LotsOfAgents/launcher.log.
+/// Clones start from Finder, login items or launchd, where stderr goes nowhere, so a failed or
+/// skipped rebuild was invisible (1 Dec 2026: clones stayed on an old Grok Bot after an update).
+func launcherLog(_ message: String) {
+    let name = Bundle.main.bundleURL.deletingPathExtension().lastPathComponent
+    let stamp = ISO8601DateFormatter().string(from: Date())
+    let line = "\(stamp) [\(name) pid \(getpid())] \(message)\n"
+    FileHandle.standardError.write(Data("Lots of Agents: \(message)\n".utf8))
+    let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/LotsOfAgents")
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let url = dir.appendingPathComponent("launcher.log")
+    if !FileManager.default.fileExists(atPath: url.path) {
+        FileManager.default.createFile(atPath: url.path, contents: nil)
+    }
+    if let handle = try? FileHandle(forWritingTo: url) {
+        handle.seekToEndOfFile()
+        handle.write(Data(line.utf8))
+        try? handle.close()
     }
 }

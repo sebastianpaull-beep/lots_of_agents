@@ -210,3 +210,17 @@ SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk ARM64_ONLY=1 ./s
 - Grok Bot ignores `--user-data-dir` and settles its own data dir, so a clone hit the main app's single-instance lock and quit silently. Clones and CLI shims now set `SAND_USER_DATA_DIR`, Grok Bot's own isolation switch (it also moves the `~/.grokbot` data root into `<user-data>/sand-data`).
 - Clones whose Info.plist has `TwoCursorsUseRealKeychain = true` (default for Grok Bot) run without `--use-mock-keychain`, so the login is protected by the real login keychain ("Grok Bot Safe Storage").
 - Clone signing identity: `LOTS_OF_AGENTS_SIGN_IDENTITY`, else `defaults write app.lotsofagents.macos SignIdentity "<identity>"`, else ad-hoc. With a stable (e.g. self-signed, code-signing-trusted) identity, a keychain "Always Allow" survives clone rebuilds; ad-hoc signatures change with every rebuild.
+
+### Keeping clones on the official app's version (fork, 1 Dec 2026)
+A cloned bundle cannot update itself (its updater is disabled so it cannot install the stock app
+over the clone). It rebuilds from the official app only when it is opened through its launcher
+while not running. Clones that always run (login items, keep-alive) or that relaunch themselves
+(Electron relaunch starts the real binary and skips the launcher) stay on the old version, and an
+app that enforces a minimum version then blocks with "couldn't install update".
+- `scripts/install-clone-update-watcher.sh [auto|ask|notify|dryrun] [last clone name]` installs a
+  user LaunchAgent (no root) that fires when `/Applications/Grok Bot.app/Contents/Info.plist`
+  changes and every 15 minutes. It quits each stale running clone cleanly (never kills), reopens
+  it through Launch Services so the launcher rebuilds it, checks the version, one clone at a
+  time. `auto` for unattended Macs, `ask` (dialog) for laptops.
+- The launcher now also appends rebuild results and failures to
+  `~/Library/Logs/LotsOfAgents/launcher.log`; the watcher logs to `update-watcher.log` there.
