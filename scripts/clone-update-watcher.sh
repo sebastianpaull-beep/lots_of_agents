@@ -53,12 +53,6 @@ done
 [ -n "$last_item" ] && stale+=("$last_item")
 [ ${#stale[@]} -eq 0 ] && exit 0
 
-# Untrusted self-signed identity: macOS privacy grants are then tied to the cdhash and lost on
-# every rebuild (1 Dec 2026). Warn so the grants can be re-given; trust the certificate once.
-ident="$(/usr/bin/defaults read app.lotsofagents.macos SignIdentity 2>/dev/null)"
-if [ -n "$ident" ] && ! /usr/bin/security find-identity -v -p codesigning 2>/dev/null | /usr/bin/grep -Fq "\"$ident\""; then
-  log "WARNING: \"$ident\" is not trusted for code signing; privacy grants will need re-granting after this refresh"
-fi
 names="$(for a in "${stale[@]}"; do basename "$a" .app; done | paste -sd, - | sed 's/,/, /g')"
 case "$MODE" in
   dryrun) log "dry run: stale: $names"; exit 0 ;;

@@ -154,6 +154,10 @@ public struct BundleCloner {
         // linker's ad-hoc signature every clone's stub had the same identifier
         // (TwoCursorsLauncher-<hash>), so macOS login items treated a second clone as a duplicate
         // of the first and refused to add it.
+        // Do not change this identifier: macOS privacy grants (Reminders, Calendar, Contacts,
+        // Automation) are stored against the stub's designated requirement
+        // `identifier "<bundle id>.launcher" and certificate leaf`, so a new identifier or
+        // certificate loses every grant.
         try signLauncherStub(launcherDest, identifier: bundleIdentifier + ".launcher")
 
         if fileManager.fileExists(atPath: dest.path) {
