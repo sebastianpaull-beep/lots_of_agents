@@ -224,3 +224,7 @@ app that enforces a minimum version then blocks with "couldn't install update".
   time. `auto` for unattended Macs, `ask` (dialog) for laptops.
 - The launcher now also appends rebuild results and failures to
   `~/Library/Logs/LotsOfAgents/launcher.log`; the watcher logs to `update-watcher.log` there.
+- `scripts/install-source-update-check.sh [HH:MM]` (default 05:00) installs a daily user LaunchAgent
+  for unattended Macs where the official app is not kept running: it opens the official app in the
+  background, waits up to 5 minutes for its updater to download, quits it gracefully so the update
+  installs, and the clone watcher then refreshes the clones. Skips if the app is already running.
